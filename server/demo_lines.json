@@ -83,14 +83,14 @@
     {
       "player_text": "你是不是胖了",
       "response": {
-        "say": "胖？是尾巴占地方！……再说鲸鲸要生气了。",
+        "say": "哪里胖了？尾巴不算。",
         "commands": []
       }
     },
     {
       "player_text": "去窗边把窗帘拉开",
       "response": {
-        "say": "鲸鲸记下了。……就这一次哦。",
+        "say": "好，我拉开。",
         "commands": [
           { "op": "move", "entity": "npc", "anchor": "window" },
           { "op": "set", "target": "curtain", "state": "open" }

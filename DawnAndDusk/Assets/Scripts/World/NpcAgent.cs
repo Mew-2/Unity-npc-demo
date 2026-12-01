@@ -314,14 +314,17 @@ public class NpcAgent : MonoBehaviour
         var found = NavMesh.SamplePosition(desired, out var hit, 1.2f, NavMesh.AllAreas);
         if (!found)
         {
+            GameLog.Event("walk_nav_fail", "stage", "desired_sample", "desired", $"{desired.x:F2},{desired.z:F2}");
             // 前方被家具挡住：退回玩家最近可走点，但太贴脸就不用，避免穿模
             if (!NavMesh.SamplePosition(playerPos, out hit, 3f, NavMesh.AllAreas))
             {
+                GameLog.Event("walk_nav_fail", "stage", "player_sample", "player", $"{playerPos.x:F2},{playerPos.z:F2}");
                 return false;
             }
 
             if (FlatDistance(hit.position, playerPos) < gap * 0.8f)
             {
+                GameLog.Event("walk_nav_fail", "stage", "too_close", "hit", $"{hit.position.x:F2},{hit.position.z:F2}");
                 return false;
             }
         }
@@ -329,11 +332,13 @@ public class NpcAgent : MonoBehaviour
         var path = new NavMeshPath();
         if (!NavMesh.CalculatePath(transform.position, hit.position, NavMesh.AllAreas, path))
         {
+            GameLog.Event("walk_nav_fail", "stage", "calculate", "from", $"{transform.position.x:F2},{transform.position.z:F2}", "to", $"{hit.position.x:F2},{hit.position.z:F2}");
             return false;
         }
 
         if (path.status != NavMeshPathStatus.PathComplete || path.corners.Length < 2)
         {
+            GameLog.Event("walk_nav_fail", "stage", "path_status", "status", path.status.ToString(), "corners", path.corners.Length.ToString());
             return false;
         }
 
