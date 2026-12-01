@@ -1,14 +1,14 @@
 # 交接：实时可用
 
-> 最后更新：2026-11-23 ｜ 对应 commit：以 `git log -1` 为准
-> 下次先做：对话站位（玩家身体朝向 + 视线校验），再验跨房间 NavMesh
+> 最后更新：2026-12-01 ｜ 对应 commit：以 `git log -1` 为准
+> 下次先做：M2 夜/晨两幕与录屏；真实 DeepSeek 语义与延迟验收已通过
 
 ## 0. 当前状态
 
 - **场景**：`Assets/_LocalTest/ArchViz/3D SCENE/ApartmentDemo.unity`（本地资产，不入库）
 - **导航**：NavMesh 已烘焙到客厅，`NpcAgent` 优先用 `NavMesh.CalculatePath`，位移仍走 root motion
 - **动画**：root motion，`WalkStart → Walk → WalkStop`，拐点 `Pivot`；Idle 循环
-- **服务端**：FastAPI + `/direct` + 校验 + 离线回放 + structlog；`pytest 12 passed`
+- **服务端**：FastAPI + `/direct` + 校验 + 离线回放 + structlog；`pytest 15 passed`
 - **玩家**：175cm；初始躺姿眼高 0.35 / 站 1.63；出生在床头中间（Base max.x-0.35）；鲸鲸 1.69m
 - **对话站位**：一次到位 1.0m，不跟随；用相机 yaw 取前方点，实测俯仰无影响
 - **已知限制**：
@@ -126,13 +126,22 @@ $env:OFFLINE="1"
 - `SleepPlayTest` 新增网格级断言：`BakeMesh` 烘焙 `whale_tail`，按床 XZ 投影（内缩 0.10m）逐顶点检查，并在睡姿循环前后各采一次；新增窗边过道、床尾低机位、俯视截图。
 - 基线骨骼 -0.375m / 网格 -0.512m；修复后骨骼 +0.150m / 网格 +0.023m，24 项通过。截图输出 `DawnAndDusk/dsh-sleep-test/`。
 
+**2026-12-01 真实模型与陪睡收尾（月铃 + 鲸蕙）**：
+
+- 新 DeepSeek Key 已配置在服务端会话环境变量中，不入库；`/health` 为 `offline:false`、`deepseek-chat`。
+- 提示词修正后 9/9 真实请求 HTTP 200、valid=true、errors=[]，耗时 2.03~4.14s，低于 Unity 8s 超时；pytest 15 项通过。
+- `晚安` 只对话不触发 sleep；`我困了` 关灯 + 到床边 + 看玩家；纯故事不附带无关动作。
+- 精简 DSH 附加人设：去掉灯塔背景、固定口癖和标准反应，保留白饭、摸鱼、天然呆与轻微傲娇；A/B 命令语义 5/5 一致，表达更自然，停止继续调 prompt。
+- “过来”曾偶发只到门口；现场 NavMesh 与跨房间路径复核正常，无需重烘。保留 `walk_nav_fail` 分支日志。
+- 当前代码已推送到 `05b1356`；下一步为 M2 夜/晨两幕、五个核心 AI 镜头、30 秒策划视角及离线兜底。
+
 ## 5. 下一步
 
-1. 对话站位：用玩家身体 yaw + `Physics.Linecast` 视线校验，距离 1.0m
-2. 玩家加 `NavMeshObstacle`（Carve），避免穿身/推人
-3. 跨房间锚点 + `NavMeshLink`，验证客厅/走廊
-4. Unity 加 `GameLog`（收到 say/commands、显示、Animator 状态）
-5. 膝枕相机 + 两幕状态 + M2 录屏（12-12）
+1. M2 夜/晨两幕状态与五个核心 AI 镜头
+2. 录 30 秒策划视角，保留 `OFFLINE=1` 稳定兜底
+3. 对话站位：用玩家身体 yaw + `Physics.Linecast` 视线校验，距离 1.0m
+4. 玩家加 `NavMeshObstacle`（Carve），避免穿身/推人
+5. 跨房间锚点 + `NavMeshLink`，验证客厅/走廊
 
 ## 6. 里程碑
 
