@@ -55,7 +55,7 @@ v2 清单（记着，不主动做）：NPC 人格生成、动画生成与预览�
 - **世界**：现代奇幻，欧式小卧室，窗外是夜；第二幕同一房间，天光。
 - **氛围**：暖黄台灯 vs 冷蓝月光；亲密、安静、被照顾。
 - **NPC**：**鲸鲸**，1 个可对话女仆，会魔法（关灯 / 掀窗帘在设定上是法术，视觉用粒子收尾）。注意：**设定上的魔法不解决指令问题**，关灯 / 窗帘 / 更衣仍需显式的状态指令（§2 `set`）。
-- **两幕**：夜（侍寝）→ 晨（唤醒）。同一房间、同一套锚点与指令，靠 `set curtain` / `set light` 切换光照与天空盒；**先做侍寝，唤醒在 v1.5**。
+- **两幕**：夜（侍寝）→ 晨（唤醒）。同一房间、同一套锚点与指令，靠 `set time morning` 统一打开窗帘、切换光照并退出陪睡；夜幕与晨幕均已实现。
   - 侍寝顺序（v1）：问候 → 更衣 → **膝枕小睡** → 起身 → 引到床边 → 关灯 → 睡前故事 → 晚安。
 - **玩家视角**：第一人称，固定眼高，WASD 走动（v1 必做，约 3h；时间紧退化为固定机位，指令不受影响）。
 - **膝枕小睡（POV）**：鲸鲸坐在床边，你枕在她腿上；镜头从膝上向上看她，她低头、轻抚发丝（手部可省略，用发丝摆动与阴影代替）；灯光调暗，3 秒轻哼过渡 → 她说「就一会儿」→ 你随时说「起来」退出。
@@ -104,7 +104,7 @@ v2 清单（记着，不主动做）：NPC 人格生成、动画生成与预览�
 | `spawn` | `anchor`（必填）、`name`（选填，≤8 字） | 在锚点召唤一只夜灯精灵 | 锚点存在且不是 `player`；场上 ≤ 5 只 | 整批丢弃 |
 | `move` | `entity`（必填：`npc` 或 `wisp_N`）、`anchor`（必填） | NPC 沿锚点图走过去；精灵直线飘过去 | 实体存在；锚点存在；`player` 不可作目的地 | 整批丢弃 |
 | `look_at` | `entity`（必填，目前只有 `npc`）、`target`（必填：锚点名或 `player`） | NPC 转身面向目标（0.5s 平滑转身） | 实体存在；target 存在 | 整批丢弃 |
-| `set` | `target`（必填：`light` / `curtain` / `outfit` / `npc` / `player`）、`state`（必填） | `light`: on/off；`curtain`: open/closed；`outfit`: nightgown/daydress；`npc`: sit/lap/stand/sing/sleep；`player`: lap/sleep/stand | target、state 在枚举内；陪睡只由明确请求触发，晚安不触发 sleep | 整批丢弃 |
+| `set` | `target`（必填：`light` / `curtain` / `outfit` / `npc` / `player` / `time`）、`state`（必填） | `light`: on/off；`curtain`: open/closed；`outfit`: nightgown/daydress；`npc`: sit/lap/stand/sing/sleep；`player`: lap/sleep/stand；`time`: night/morning | target、state 在枚举内；陪睡只由明确请求触发，晚安不触发 sleep/morning | 整批丢弃 |
 
 约定：
 

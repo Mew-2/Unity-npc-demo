@@ -51,6 +51,12 @@ def test_good_night_is_dialogue_not_sleep_trigger():
     assert response.json()["commands"] == []
 
 
+def test_offline_morning():
+    response = client.post("/direct", json={"player_text": "天亮了", "world": WORLD})
+    assert response.status_code == 200
+    assert response.json()["commands"] == [{"op": "set", "target": "time", "state": "morning"}]
+
+
 def test_invalid_commands_are_dropped():
     world = {
         "anchors": [{"id": "door", "desc": "门口"}],

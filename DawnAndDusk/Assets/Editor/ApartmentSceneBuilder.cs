@@ -478,6 +478,13 @@ public static class ApartmentSceneBuilder
         sleep.cameraTransform = camera.transform;
         executor.sleep = sleep;
 
+        var dayNight = directorGo.AddComponent<DayNightController>();
+        dayNight.state = state;
+        dayNight.sleep = sleep;
+        dayNight.sun = Object.FindObjectsOfType<Light>()
+            .FirstOrDefault(light => light.type == LightType.Directional);
+        executor.dayNight = dayNight;
+
         executor.state = state;
 
         EditorSceneManager.SaveScene(scene, OutputScene);

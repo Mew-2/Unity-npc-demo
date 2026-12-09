@@ -23,6 +23,7 @@ SET_TARGETS = {
     # 膝枕与陪睡共用 stand 退出；sleep 只由明确的陪睡请求触发
     "npc": {"sit", "lap", "stand", "sing", "sleep"},
     "player": {"lap", "stand", "sleep"},
+    "time": {"night", "morning"},
 }
 
 

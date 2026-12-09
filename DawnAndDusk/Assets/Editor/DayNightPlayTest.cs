@@ -1,0 +1,171 @@
+using System;
+using System.Collections;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+[InitializeOnLoad]
+public static class DayNightPlayTest
+{
+    const string ArmedKey = "DayNightPlayTest.armed";
+    static readonly string OutDir = Path.Combine(Application.dataPath, "../dsh-day-night-test");
+
+    static DayNightPlayTest()
+    {
+        if (SessionState.GetBool(ArmedKey, false))
+        {
+            EditorApplication.update += Tick;
+        }
+    }
+
+    [MenuItem("Tools/DawnAndDusk/Run Day Night Test")]
+    public static void Run()
+    {
+        KawaiiAnimatorBuilder.Build();
+        ApartmentSceneBuilder.Build();
+        SessionState.SetBool(ArmedKey, true);
+        EditorSceneManager.OpenScene("Assets/_LocalTest/ArchViz/3D SCENE/ApartmentDemo.unity");
+        EditorApplication.update += Tick;
+        EditorApplication.EnterPlaymode();
+    }
+
+    static void Tick()
+    {
+        if (!EditorApplication.isPlaying || Time.timeSinceLevelLoad < 1.5f)
+        {
+            return;
+        }
+        if (SessionState.GetBool(ArmedKey + ".started", false))
+        {
+            return;
+        }
+
+        SessionState.SetBool(ArmedKey + ".started", true);
+        var executor = UnityEngine.Object.FindObjectOfType<CommandExecutor>();
+        if (executor == null)
+        {
+            Finish(1);
+            return;
+        }
+        executor.StartCoroutine(CheckDayNight(executor));
+    }
+
+    static IEnumerator CheckDayNight(CommandExecutor executor)
+    {
+        var failures = 0;
+        var dayNight = UnityEngine.Object.FindObjectOfType<DayNightController>();
+        var sleep = UnityEngine.Object.FindObjectOfType<SleepController>();
+        var state = UnityEngine.Object.FindObjectOfType<StateSwitcher>();
+        var npc = UnityEngine.Object.FindObjectOfType<NpcAgent>();
+        var driver = npc != null ? npc.GetComponentInChildren<NpcAnimationDriver>() : null;
+
+        void Check(bool condition, string name, string detail = "")
+        {
+            if (!condition)
+            {
+                failures++;
+            }
+            Debug.Log($"[DayNightTest] {(condition ? "PASS" : "FAIL")} {name} {detail}");
+            GameLog.Event("day_night_test", "check", name, "pass", condition ? "1" : "0", "detail", detail);
+        }
+
+        Check(dayNight != null && sleep != null && state != null && npc != null && driver != null, "refs");
+        if (dayNight == null || sleep == null || state == null || npc == null || driver == null)
+        {
+            Finish(1);
+            yield break;
+        }
+
+        Check(!dayNight.IsMorning && !dayNight.IsTransitioning, "starts_at_night");
+        var curtainStart = state.curtain != null ? state.curtain.localPosition : Vector3.zero;
+        Capture("01-night.png");
+
+        yield return Execute(executor, new[]
+        {
+            new DirectorClient.CommandDto { op = "set", target = "npc", state = "sleep" },
+        });
+        yield return WaitFor(() => sleep.IsInSleep, 30f);
+        Check(sleep.IsInSleep, "sleep_before_morning", driver.CurrentStateName);
+        Capture("02-night-sleep.png");
+
+        yield return Execute(executor, new[]
+        {
+            new DirectorClient.CommandDto { op = "set", target = "time", state = "morning" },
+        });
+        yield return WaitFor(
+            () => dayNight.IsMorning && !dayNight.IsTransitioning && sleep.player.enabled && driver.CurrentStateName == "Idle",
+            20f);
+        Check(dayNight.IsMorning && !dayNight.IsTransitioning, "morning_complete");
+        Check(!sleep.IsActive && sleep.player.enabled, "morning_restores_player");
+        Check(driver.CurrentStateName == "Idle", "morning_npc_idle", driver.CurrentStateName);
+        Check(state.curtain == null || Vector3.Distance(state.curtain.localPosition, curtainStart) > 0.1f, "morning_opens_curtain");
+        Check(dayNight.sun != null && Mathf.Abs(dayNight.sun.intensity - dayNight.morningSunIntensity) < 0.02f,
+            "morning_sun", dayNight.sun != null ? dayNight.sun.intensity.ToString("F2") : "missing");
+        Capture("03-morning.png");
+
+        yield return Execute(executor, new[]
+        {
+            new DirectorClient.CommandDto { op = "set", target = "time", state = "morning" },
+        });
+        Check(!dayNight.IsTransitioning, "morning_idempotent");
+
+        yield return Execute(executor, new[]
+        {
+            new DirectorClient.CommandDto { op = "set", target = "time", state = "night" },
+        });
+        yield return WaitFor(() => !dayNight.IsMorning && !dayNight.IsTransitioning, 10f);
+        Check(!dayNight.IsMorning && !dayNight.IsTransitioning, "night_restored");
+        Check(dayNight.sun != null && Mathf.Abs(dayNight.sun.intensity - dayNight.nightSunIntensity) < 0.02f,
+            "night_sun", dayNight.sun != null ? dayNight.sun.intensity.ToString("F2") : "missing");
+        Capture("04-night-restored.png");
+        Finish(failures == 0 ? 0 : 1);
+    }
+
+    static IEnumerator Execute(CommandExecutor executor, DirectorClient.CommandDto[] commands)
+    {
+        executor.StartCoroutine(executor.Execute(commands));
+        while (executor.IsBusy)
+        {
+            yield return null;
+        }
+    }
+
+    static IEnumerator WaitFor(Func<bool> predicate, float timeout)
+    {
+        var deadline = Time.time + timeout;
+        while (!predicate() && Time.time < deadline)
+        {
+            yield return null;
+        }
+    }
+
+    static void Capture(string file)
+    {
+        Directory.CreateDirectory(OutDir);
+        var camera = Camera.main;
+        var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+        var texture = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+        camera.targetTexture = rt;
+        camera.Render();
+        RenderTexture.active = rt;
+        texture.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+        texture.Apply();
+        RenderTexture.active = null;
+        camera.targetTexture = null;
+        File.WriteAllBytes(Path.Combine(OutDir, file), texture.EncodeToPNG());
+        UnityEngine.Object.Destroy(rt);
+        UnityEngine.Object.Destroy(texture);
+    }
+
+    static void Finish(int exitCode)
+    {
+        Debug.Log($"[DayNightTest] {(exitCode == 0 ? "PASS" : "FAIL")} finished");
+        GameLog.Event("day_night_test", "result", exitCode == 0 ? "pass" : "fail");
+        SessionState.SetBool(ArmedKey, false);
+        SessionState.SetBool(ArmedKey + ".started", false);
+        EditorApplication.update -= Tick;
+        EditorApplication.ExitPlaymode();
+        EditorApplication.delayCall += () => EditorApplication.Exit(exitCode);
+    }
+}

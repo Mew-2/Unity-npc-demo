@@ -212,7 +212,7 @@ public class StateSwitcher : MonoBehaviour
         }
     }
 
-    public void SetLight(bool on)
+    public void SetLight(bool on, float intensityScale = 1f)
     {
         if (roomLights != null)
         {
@@ -226,7 +226,7 @@ public class StateSwitcher : MonoBehaviour
 
                 light.enabled = on;
                 light.intensity = on && _roomLightBase != null && i < _roomLightBase.Length
-                    ? _roomLightBase[i]
+                    ? _roomLightBase[i] * intensityScale
                     : 0f;
             }
         }
@@ -234,7 +234,7 @@ public class StateSwitcher : MonoBehaviour
         if (_chandelierLight != null)
         {
             _chandelierLight.enabled = on;
-            _chandelierLight.intensity = on ? 2f : 0f;
+            _chandelierLight.intensity = on ? 2f * intensityScale : 0f;
         }
 
         if (_flames == null)

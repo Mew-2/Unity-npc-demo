@@ -1,14 +1,14 @@
 # 交接：实时可用
 
-> 最后更新：2026-12-01 ｜ 对应 commit：以 `git log -1` 为准
-> 下次先做：M2 夜/晨两幕与录屏；真实 DeepSeek 语义与延迟验收已通过
+> 最后更新：2026-12-07 ｜ 对应 commit：以 `git log -1` 为准
+> 下次先做：M2 五个核心 AI 镜头与 30 秒策划视角录屏；夜/晨两幕已完成
 
 ## 0. 当前状态
 
 - **场景**：`Assets/_LocalTest/ArchViz/3D SCENE/ApartmentDemo.unity`（本地资产，不入库）
 - **导航**：NavMesh 已烘焙到客厅，`NpcAgent` 优先用 `NavMesh.CalculatePath`，位移仍走 root motion
 - **动画**：root motion，`WalkStart → Walk → WalkStop`，拐点 `Pivot`；Idle 循环
-- **服务端**：FastAPI + `/direct` + 校验 + 离线回放 + structlog；`pytest 15 passed`
+- **服务端**：FastAPI + `/direct` + 校验 + 离线回放 + structlog；`pytest 17 passed`
 - **玩家**：175cm；初始躺姿眼高 0.35 / 站 1.63；出生在床头中间（Base max.x-0.35）；鲸鲸 1.69m
 - **对话站位**：一次到位 1.0m，不跟随；用相机 yaw 取前方点，实测俯仰无影响
 - **已知限制**：
@@ -135,9 +135,16 @@ $env:OFFLINE="1"
 - “过来”曾偶发只到门口；现场 NavMesh 与跨房间路径复核正常，无需重烘。保留 `walk_nav_fail` 分支日志。
 - 当前代码已推送到 `05b1356`；下一步为 M2 夜/晨两幕、五个核心 AI 镜头、30 秒策划视角及离线兜底。
 
+**2026-12-07 夜/晨两幕（月铃）**：
+
+- 新增 `DayNightController` 与 `set time night|morning`；晨幕统一打开窗帘、关闭室内灯、切换实时光/环境光/天空盒，完成后调用 `SleepController.Exit()`，恢复鲸鲸与玩家。
+- 烘焙光不会随实时参数改变，夜幕另用全局 ColorAdjustments 降曝光、偏冷；晨幕恢复曝光与饱和度，不改原 Lightmap。
+- `天亮了` / `早上好` 离线触发晨幕；`晚安` 不触发，单独 `起来` 只退出陪睡。
+- `Run Day Night Test` 11 项通过，覆盖陪睡中晨幕、起身恢复、重复触发与切回夜晚；截图输出 `DawnAndDusk/dsh-day-night-test/`。服务端 17 项通过。
+
 ## 5. 下一步
 
-1. M2 夜/晨两幕状态与五个核心 AI 镜头
+1. 录五个核心 AI 镜头，覆盖输入推断、复合乱序、原创故事和边界拒绝
 2. 录 30 秒策划视角，保留 `OFFLINE=1` 稳定兜底
 3. 对话站位：用玩家身体 yaw + `Physics.Linecast` 视线校验，距离 1.0m
 4. 玩家加 `NavMeshObstacle`（Carve），避免穿身/推人

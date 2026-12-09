@@ -17,6 +17,7 @@ public class CommandExecutor : MonoBehaviour
     public LapPillowController lap;
     [Tooltip("陪睡：set npc sleep / set player sleep，stand 退出")]
     public SleepController sleep;
+    public DayNightController dayNight;
 
     public bool IsBusy { get; private set; }
 
@@ -91,6 +92,28 @@ public class CommandExecutor : MonoBehaviour
                     break;
 
                 case "set":
+                    if (command.target == "time")
+                    {
+                        if (dayNight == null)
+                        {
+                            Debug.LogWarning("[CommandExecutor] 没有 DayNightController，时间切换被忽略");
+                            continue;
+                        }
+                        if (command.state == "morning")
+                        {
+                            dayNight.SetMorning();
+                        }
+                        else if (command.state == "night")
+                        {
+                            dayNight.SetNight();
+                        }
+                        else
+                        {
+                            Debug.LogWarning($"[CommandExecutor] 未知时间状态：{command.state}");
+                        }
+                        break;
+                    }
+
                     if (command.target == "npc" || command.target == "player")
                     {
                         if (command.state == "sleep")

@@ -47,6 +47,12 @@ def test_sleep_state_enum():
     assert validate_commands([{"op": "set", "target": "npc", "state": "good_night"}], WORLD)
 
 
+def test_time_state_enum():
+    assert validate_commands([{"op": "set", "target": "time", "state": "morning"}], WORLD) == []
+    assert validate_commands([{"op": "set", "target": "time", "state": "night"}], WORLD) == []
+    assert validate_commands([{"op": "set", "target": "time", "state": "noon"}], WORLD)
+
+
 def test_max_commands():
     commands = [{"op": "look_at", "entity": "npc", "target": "player"}] * 6
     assert validate_commands(commands, WORLD)

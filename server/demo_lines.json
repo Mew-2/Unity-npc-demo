@@ -36,6 +36,24 @@
       }
     },
     {
+      "player_text": "天亮了",
+      "response": {
+        "say": "天亮啦，该起来了。",
+        "commands": [
+          { "op": "set", "target": "time", "state": "morning" }
+        ]
+      }
+    },
+    {
+      "player_text": "早上好",
+      "response": {
+        "say": "早啊，窗帘拉开了，起来吧。",
+        "commands": [
+          { "op": "set", "target": "time", "state": "morning" }
+        ]
+      }
+    },
+    {
       "player_text": "起来",
       "response": {
         "say": "嗯……那就起来吧。",
