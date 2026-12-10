@@ -78,8 +78,26 @@ public static class DayNightPlayTest
         }
 
         Check(!dayNight.IsMorning && !dayNight.IsTransitioning, "starts_at_night");
+        Check(state.roomLights != null && state.roomLights.Length == 1
+            && state.roomLights[0] != null && state.roomLights[0].gameObject.name == "BedroomLampLight",
+            "bedroom_lamp_reference");
         var curtainStart = state.curtain != null ? state.curtain.localPosition : Vector3.zero;
         Capture("01-night.png");
+
+        yield return Execute(executor, new[]
+        {
+            new DirectorClient.CommandDto { op = "set", target = "light", state = "off" },
+        });
+        Check(state.roomLights[0] != null && !state.roomLights[0].enabled, "bedroom_lamp_off");
+        Capture("01b-night-light-off.png");
+
+        yield return Execute(executor, new[]
+        {
+            new DirectorClient.CommandDto { op = "set", target = "light", state = "on" },
+        });
+        Check(state.roomLights[0] != null && state.roomLights[0].enabled && state.roomLights[0].intensity > 0.1f,
+            "bedroom_lamp_on");
+        Capture("01c-night-light-on.png");
 
         yield return Execute(executor, new[]
         {

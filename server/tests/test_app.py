@@ -57,6 +57,18 @@ def test_offline_morning():
     assert response.json()["commands"] == [{"op": "set", "target": "time", "state": "morning"}]
 
 
+def test_offline_sing_is_supported():
+    response = client.post("/direct", json={"player_text": "唱首歌", "world": WORLD})
+    assert response.status_code == 200
+    assert response.json()["commands"] == [{"op": "set", "target": "npc", "state": "sing"}]
+
+
+def test_offline_dance_is_rejected():
+    response = client.post("/direct", json={"player_text": "跳支舞", "world": WORLD})
+    assert response.status_code == 200
+    assert response.json()["commands"] == []
+
+
 def test_invalid_commands_are_dropped():
     world = {
         "anchors": [{"id": "door", "desc": "门口"}],

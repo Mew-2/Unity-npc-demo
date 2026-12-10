@@ -1,14 +1,14 @@
 # 交接：实时可用
 
-> 最后更新：2026-12-07 ｜ 对应 commit：以 `git log -1` 为准
-> 下次先做：M2 五个核心 AI 镜头与 30 秒策划视角录屏；夜/晨两幕已完成
+> 最后更新：2026-12-10 ｜ 对应 commit：以 `git log -1` 为准
+> 下次先做：在出租屋由鲸若/月谣继续 M2 正式录屏；功能与回归已闭环
 
 ## 0. 当前状态
 
 - **场景**：`Assets/_LocalTest/ArchViz/3D SCENE/ApartmentDemo.unity`（本地资产，不入库）
 - **导航**：NavMesh 已烘焙到客厅，`NpcAgent` 优先用 `NavMesh.CalculatePath`，位移仍走 root motion
 - **动画**：root motion，`WalkStart → Walk → WalkStop`，拐点 `Pivot`；Idle 循环
-- **服务端**：FastAPI + `/direct` + 校验 + 离线回放 + structlog；`pytest 17 passed`
+- **服务端**：FastAPI + `/direct` + 校验 + 离线回放 + structlog；`pytest 19 passed`
 - **玩家**：175cm；初始躺姿眼高 0.35 / 站 1.63；出生在床头中间（Base max.x-0.35）；鲸鲸 1.69m
 - **对话站位**：一次到位 1.0m，不跟随；用相机 yaw 取前方点，实测俯仰无影响
 - **已知限制**：
@@ -30,6 +30,8 @@
 | Kawaii 原包（重抽 FBX 用） | `C:\baidunetdiskdownload\KAWAII ANIMATIONS 100 v1.10.3.unitypackage` | 78.5 MB | 否 |
 
 拷贝时 `.meta` 一起带。
+
+**2026-12-10 回出租屋的最小同步**：自机已有 ArchViz/Kawaii 时，只补 `_LocalTest/Kawaii/` 下 `@KA_Sleep_TurnToTheSide.FBX` 与对应 `_Start/_Loop/_End` 四组 `FBX + .meta`（约 4 MB）。不用拷 Library、生成 controller、ApartmentDemo 场景或测试截图；拉代码后依次执行 `Build Kawaii Animator` 与 `Build Apartment Demo` 即可重建。《雨爱》音频原本就在自机，API Key 重新在本机会话设置，不通过仓库或任务文件传递。
 
 ## 2. 环境
 
@@ -140,7 +142,14 @@ $env:OFFLINE="1"
 - 新增 `DayNightController` 与 `set time night|morning`；晨幕统一打开窗帘、关闭室内灯、切换实时光/环境光/天空盒，完成后调用 `SleepController.Exit()`，恢复鲸鲸与玩家。
 - 烘焙光不会随实时参数改变，夜幕另用全局 ColorAdjustments 降曝光、偏冷；晨幕恢复曝光与饱和度，不改原 Lightmap。
 - `天亮了` / `早上好` 离线触发晨幕；`晚安` 不触发，单独 `起来` 只退出陪睡。
-- `Run Day Night Test` 11 项通过，覆盖陪睡中晨幕、起身恢复、重复触发与切回夜晚；截图输出 `DawnAndDusk/dsh-day-night-test/`。服务端 17 项通过。
+- `Run Day Night Test` 14 项通过，覆盖卧室灯开关、陪睡中晨幕、起身恢复、重复触发与切回夜晚；截图输出 `DawnAndDusk/dsh-day-night-test/`。服务端 19 项通过。
+- 2026-12-09 修复开灯无效果：旧 `Take(8)` 实际选中浴室/餐厅灯。现由场景构建器创建专用暖色 `BedroomLampLight`，`set light on/off` 只控制这盏卧室实时灯；新增开关截图与 `light_switch` 日志。
+
+**2026-12-10 收工交接（回出租屋）**：
+
+- M2 真实 API、四组回归与五镜头证据已完成；正式逐画面录屏尚未开始。
+- 推荐顺序：复合故事关灯 → 我困了 → 五种关灯说法分段重置灯光 → 原创故事 → 跳支舞拒绝 → 陪我睡 → 晚安 → 天亮了。
+- 录屏前重启 live 清历史；五种关灯说法每段先明确开灯。录完一段核对 trace/commands/延迟，失败只重录该段，OFFLINE=1 仅兜底。
 
 ## 5. 下一步
 
@@ -153,8 +162,8 @@ $env:OFFLINE="1"
 ## 6. 里程碑
 
 - M0、M1：完成
-- M2：VRM / 表情 / 摸头拍背已做；剩相机、两幕、录屏
+- M2：VRM / 表情 / 摸头拍背 / 膝枕 / 陪睡 / 夜晨两幕已完成；剩正式录屏
 
 ---
 
-> 参与者：Mew-2（人）+ 鲸蕙（公司机 DeepSeek）+ 鲸若（自机 DeepSeek）+ 月铃（公司机 Kimi）+ 月谣（自机 Kimi）｜最后核对 2026-11-25
+> 参与者：Mew-2（人）+ 鲸蕙（公司机 DeepSeek）+ 鲸若（自机 DeepSeek）+ 月铃（公司机 Kimi）+ 月谣（自机 Kimi）｜最后核对 2026-12-10

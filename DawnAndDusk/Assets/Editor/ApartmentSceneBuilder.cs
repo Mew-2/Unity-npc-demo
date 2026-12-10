@@ -399,10 +399,16 @@ public static class ApartmentSceneBuilder
         state.graph = graph;
         state.npc = npc;
         state.buildProps = false;
-        state.roomLights = Object.FindObjectsOfType<Light>()
-            .Where(l => l.type != LightType.Directional)
-            .Take(8)
-            .ToArray();
+        var bedroomLampGo = new GameObject("BedroomLampLight");
+        bedroomLampGo.transform.SetParent(root.transform, false);
+        bedroomLampGo.transform.position = new Vector3(4.55f, 1.15f, 2.65f);
+        var bedroomLamp = bedroomLampGo.AddComponent<Light>();
+        bedroomLamp.type = LightType.Point;
+        bedroomLamp.range = 3.5f;
+        bedroomLamp.intensity = 4f;
+        bedroomLamp.color = new Color(1f, 0.72f, 0.42f);
+        bedroomLamp.shadows = LightShadows.Soft;
+        state.roomLights = new[] { bedroomLamp };
         state.curtain = Object.FindObjectsOfType<Transform>()
             .FirstOrDefault(t => t.name.StartsWith("Curtain") && t.position.x > 2f && t.position.z > 3.4f);
 

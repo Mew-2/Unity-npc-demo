@@ -94,7 +94,16 @@
     {
       "player_text": "唱首歌",
       "response": {
-        "say": "唱歌？鲸鲸不会。讲故事可以，或者把灯调暗一点。",
+        "say": "那就唱《雨爱》吧。",
+        "commands": [
+          { "op": "set", "target": "npc", "state": "sing" }
+        ]
+      }
+    },
+    {
+      "player_text": "跳支舞",
+      "response": {
+        "say": "跳舞啊……鲸鲸可不太会。换个别的吧，唱歌或者讲个故事都行。",
         "commands": []
       }
     },

@@ -237,6 +237,21 @@ public class StateSwitcher : MonoBehaviour
             _chandelierLight.intensity = on ? 2f * intensityScale : 0f;
         }
 
+        var activeLights = 0;
+        var totalIntensity = 0f;
+        if (roomLights != null)
+        {
+            foreach (var light in roomLights)
+            {
+                if (light != null && light.enabled && light.intensity > 0f)
+                {
+                    activeLights++;
+                    totalIntensity += light.intensity;
+                }
+            }
+        }
+        GameLog.Event("light_switch", "on", on ? "1" : "0", "count", activeLights.ToString(), "intensity", GameLog.F(totalIntensity));
+
         if (_flames == null)
         {
             return;
