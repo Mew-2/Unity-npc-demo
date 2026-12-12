@@ -11,7 +11,7 @@
 | `Anchor` / `AnchorGraph` | AI | 仅阅读 | 灰盒生成后 7 个锚点出现在场景里 | 待问 |
 | `NpcAgent` | AI | 仅阅读 | bed→window 走通；重跑灰盒后锚点坐标正确 | **Q1 半对（已补讲）/ Q2 通过 / Q3 通过** |
 | `GreyboxBuilder` | AI | 决定重跑 | 生成房间 + 锚点 + 相机 + NPC | 待问 |
-| `server/`（app / validator / prompt / llm / offline） | AI | 指定“离线优先” | `/health`、`/direct` 正常；pytest 11 passed | 待问 |
+| `server/`（app / validator / prompt / llm / offline） | AI | 指定“离线优先” | `/health`、`/direct` 正常；pytest 18 passed | 待问 |
 | `DirectorClient` / `DialogueUI` / `CommandExecutor` | AI | 无 | 端到端：输入 → `/direct` → `move` / `look_at` 生效 | 待问 |
 | `ExpressionController` | AI | 无 | Play 中 Shift+1~5 切换表情；近景可见 | 待问 |
 | `PlayerActionDetector` / `ReactionController` | AI | 无 | 摸头 / 拍背 / 轻触触发表情、台词、转身 | 待问 |
@@ -50,6 +50,6 @@
 | 模块 | 计划归属 | 备注 |
 |---|---|---|
 | `DirectorClient` | AI | Unity 调 `/direct`、超时、离线兜底 |
-| `CommandExecutor` | AI | 4 条指令执行 + 全量校验 |
+| `CommandExecutor` | AI | 3 条指令执行 + 全量校验 |
 | `DialogueUI` | AI | 输入框 / 气泡 / 打字机 |
 | `StateSwitcher` | AI | 灯 / 窗帘 / 换装 |

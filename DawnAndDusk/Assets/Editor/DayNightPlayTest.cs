@@ -77,6 +77,12 @@ public static class DayNightPlayTest
             yield break;
         }
 
+        var player = UnityEngine.Object.FindObjectOfType<PlayerController>();
+        var toPlayer = player != null ? player.transform.position - npc.transform.position : Vector3.zero;
+        toPlayer.y = 0f;
+        var facing = toPlayer.sqrMagnitude > 0.001f ? Vector3.Dot(npc.transform.forward, toPlayer.normalized) : -1f;
+        Check(player != null && facing > 0.6f, "npc_faces_player_at_start", facing.ToString("F2"));
+
         Check(!dayNight.IsMorning && !dayNight.IsTransitioning, "starts_at_night");
         Check(state.roomLights != null && state.roomLights.Length == 1
             && state.roomLights[0] != null && state.roomLights[0].gameObject.name == "BedroomLampLight",

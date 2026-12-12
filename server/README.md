@@ -39,6 +39,7 @@ $env:LLM_MODEL = "deepseek-chat"
 
 - `GET /health` → `{ok, offline, model}`
 - `POST /direct` → 请求 `{player_text, world}`，响应 `{say, commands}`
+- 指令 op：`move` / `look_at` / `set`（灯灵/spawn 已退役）
 
 `world` 是 Unity 传来的世界快照（锚点 + 实体）。服务端会做两层校验：
 JSON 解析失败重问一次；指令不合法则整批丢弃，返回“做不到”的兜底话术。
@@ -50,7 +51,7 @@ cd server
 .venv\Scripts\python -m pytest -q
 ```
 
-当前：**11 passed**。
+当前：**18 passed**。
 
 ## 日志
 

@@ -1,14 +1,14 @@
 # 交接：实时可用
 
-> 最后更新：2026-12-10 ｜ 对应 commit：以 `git log -1` 为准
-> 下次先做：在出租屋由鲸若/月谣继续 M2 正式录屏；功能与回归已闭环
+> 最后更新：2026-12-12 ｜ 对应 commit：以 `git log -1` 为准
+> 下次先做：正式录屏（五镜头 + 30 秒策划视角）；功能、回归与 live 验收已闭环
 
 ## 0. 当前状态
 
 - **场景**：`Assets/_LocalTest/ArchViz/3D SCENE/ApartmentDemo.unity`（本地资产，不入库）
 - **导航**：NavMesh 已烘焙到客厅，`NpcAgent` 优先用 `NavMesh.CalculatePath`，位移仍走 root motion
 - **动画**：root motion，`WalkStart → Walk → WalkStop`，拐点 `Pivot`；Idle 循环
-- **服务端**：FastAPI + `/direct` + 校验 + 离线回放 + structlog；`pytest 19 passed`
+- **服务端**：FastAPI + `/direct` + 校验 + 离线回放 + structlog；`pytest 18 passed`
 - **玩家**：175cm；初始躺姿眼高 0.35 / 站 1.63；出生在床头中间（Base max.x-0.35）；鲸鲸 1.69m
 - **对话站位**：一次到位 1.0m，不跟随；用相机 yaw 取前方点，实测俯仰无影响
 - **已知限制**：
@@ -151,10 +151,18 @@ $env:OFFLINE="1"
 - 推荐顺序：复合故事关灯 → 我困了 → 五种关灯说法分段重置灯光 → 原创故事 → 跳支舞拒绝 → 陪我睡 → 晚安 → 天亮了。
 - 录屏前重启 live 清历史；五种关灯说法每段先明确开灯。录完一段核对 trace/commands/延迟，失败只重录该段，OFFLINE=1 仅兜底。
 
+**2026-12-12 退役灯灵/spawn 叙事（鲸若，自机）**：
+
+- 当前场景是公寓实景灯具，关灯 / 晨幕走 `set light` / `set time`，不再有灯灵实体。文档、prompt、validator、测试与 `CommandExecutor` 同步移除 `spawn`。
+- 30 秒“策划视角”改为 `move + look_at + set` 的语义布点演示，不演实体生成；README/SPEC 的职责 1 口径改为“预置 NPC + 语义布点”。
+- 服务端回归 18 passed；本机已同步 `86e4586`、补齐 Sleep 四组 FBX、重建 Animator/场景；DayNight 15 项、Lap 29 项、Sleep 24 项通过。
+- 初始朝向修复：`ApartmentSceneBuilder` 让 NPC 面向玩家坐姿出生点；`DayNightPlayTest` 新增 `npc_faces_player_at_start`，facing=1.00。第一段“讲故事关灯”不再背对。
+- live `/health` 为 `offline:false`、`deepseek-chat`；一轮真实 `/direct` valid=true、约 1.6s，返回 `set light on + move bed + look_at player`，未出现 spawn。
+
 ## 5. 下一步
 
 1. 录五个核心 AI 镜头，覆盖输入推断、复合乱序、原创故事和边界拒绝
-2. 录 30 秒策划视角，保留 `OFFLINE=1` 稳定兜底
+2. 录 30 秒策划视角（`move + look_at + set`，不演实体生成），保留 `OFFLINE=1` 稳定兜底
 3. 对话站位：用玩家身体 yaw + `Physics.Linecast` 视线校验，距离 1.0m
 4. 玩家加 `NavMeshObstacle`（Carve），避免穿身/推人
 5. 跨房间锚点 + `NavMeshLink`，验证客厅/走廊

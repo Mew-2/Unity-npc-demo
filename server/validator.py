@@ -1,20 +1,19 @@
 """指令校验：服务端第一道闸。
 
 规则来自 SPEC §2：
-- op 四选一：spawn / move / look_at / set
+- op 三选一：move / look_at / set
 - 锚点必须存在；player 只是伪锚点，不能作为 move 目的地
-- 实体必须存在（npc 或已生成的 wisp_N）
+- 实体必须存在（npc）
 - set 的 target/state 必须在枚举里
-- 一次最多 5 条；场上灯灵最多 5 只
+- 一次最多 5 条
 """
 
 from __future__ import annotations
 
 from schema import WorldSnapshot
 
-VALID_OPS = {"spawn", "move", "look_at", "set"}
+VALID_OPS = {"move", "look_at", "set"}
 MAX_COMMANDS = 5
-MAX_WISPS = 5
 
 SET_TARGETS = {
     "light": {"on", "off"},
@@ -37,10 +36,8 @@ def validate_commands(commands: object, world: WorldSnapshot) -> list[str]:
 
     anchors = {a.id for a in world.anchors}
     entities = {e.id: e for e in world.entities}
-    wisp_count = sum(1 for e in world.entities if e.kind == "wisp")
 
     errors: list[str] = []
-    spawned = 0
 
     for index, command in enumerate(commands):
         prefix = f"第 {index + 1} 条"
@@ -54,22 +51,7 @@ def validate_commands(commands: object, world: WorldSnapshot) -> list[str]:
             errors.append(f"{prefix}的 op 非法：{op!r}")
             continue
 
-        if op == "spawn":
-            anchor = command.get("anchor")
-            if anchor not in anchors:
-                errors.append(f"{prefix} spawn 锚点不存在：{anchor!r}")
-            elif anchor == "player":
-                errors.append(f"{prefix} spawn 不能用 player 伪锚点")
-
-            spawned += 1
-            if wisp_count + spawned > MAX_WISPS:
-                errors.append(f"{prefix} 灯灵数量超过上限 {MAX_WISPS}")
-
-            name = command.get("name")
-            if name is not None and (not isinstance(name, str) or len(name) > 8):
-                errors.append(f"{prefix} 的 name 必须是不超过 8 字的字符串")
-
-        elif op == "move":
+        if op == "move":
             entity = command.get("entity", "npc")
             anchor = command.get("anchor")
 

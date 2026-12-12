@@ -368,6 +368,18 @@ public static class ApartmentSceneBuilder
         npc.groundOffset = 1f;
         npc.autoPivot = false;
 
+        // NPC 根节点由代码创建，不设 rotation 就会朝 +Z（窗）；第一段只关灯、没有 look_at 时会背对玩家。
+        var bedAnchorPos = Specs.First(s => s.id == "bed").pos;
+        var playerSeatedPos = hasBed
+            ? new Vector3(bedBounds.max.x - 0.35f, 0f, bedBounds.center.z)
+            : PlayerPos;
+        var toPlayer = playerSeatedPos - bedAnchorPos;
+        toPlayer.y = 0f;
+        if (toPlayer.sqrMagnitude > 0.001f)
+        {
+            npcGo.transform.rotation = Quaternion.LookRotation(toPlayer.normalized, Vector3.up);
+        }
+
         // 栅格寻路：扫描这间房里的家具，按她半宽 0.32m 膨胀
         var grid = npcGo.AddComponent<GridPathfinder>();
         grid.min = new Vector2(1.42f, 0.05f);

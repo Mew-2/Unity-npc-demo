@@ -74,6 +74,60 @@
       }
     },
     {
+      "player_text": "关灯",
+      "response": {
+        "say": "好，灯关了。",
+        "commands": [
+          { "op": "set", "target": "light", "state": "off" }
+        ]
+      }
+    },
+    {
+      "player_text": "把灯灭了",
+      "response": {
+        "say": "灭了。",
+        "commands": [
+          { "op": "set", "target": "light", "state": "off" }
+        ]
+      }
+    },
+    {
+      "player_text": "太亮了",
+      "response": {
+        "say": "也是，关掉吧。",
+        "commands": [
+          { "op": "set", "target": "light", "state": "off" }
+        ]
+      }
+    },
+    {
+      "player_text": "我想睡了",
+      "response": {
+        "say": "困了就睡吧，灯关了。",
+        "commands": [
+          { "op": "set", "target": "light", "state": "off" }
+        ]
+      }
+    },
+    {
+      "player_text": "暗一点",
+      "response": {
+        "say": "这样够暗吗？",
+        "commands": [
+          { "op": "set", "target": "light", "state": "off" }
+        ]
+      }
+    },
+    {
+      "player_text": "先讲个故事，讲完再关灯",
+      "response": {
+        "say": "好呀。从前有头小鲸鱼，每晚游到灯塔下听钟声；守灯的人以为它迷路了，后来才发现它是在等一句晚安。讲完了，灯也关掉。",
+        "commands": [
+          { "op": "set", "target": "light", "state": "off" }
+        ]
+      }
+    },
+    {
       "player_text": "我困了",
       "response": {
         "say": "困了就躺好。鲸鲸把灯关了，别蹬被子。",

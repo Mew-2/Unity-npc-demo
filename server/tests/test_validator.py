@@ -25,9 +25,10 @@ def test_player_is_valid_move_destination():
     assert validate_commands([{"op": "move", "entity": "npc", "anchor": "player"}], world_without_player) == []
 
 
-def test_spawn_rejects_player():
+def test_spawn_is_retired():
+    # 灯灵/spawn 已退役：公寓使用场景内固定灯具，由 set light 切换
     errors = validate_commands([{"op": "spawn", "anchor": "player"}], WORLD)
-    assert errors
+    assert errors and "spawn" in errors[0]
 
 
 def test_set_state_enum():
@@ -55,11 +56,6 @@ def test_time_state_enum():
 
 def test_max_commands():
     commands = [{"op": "look_at", "entity": "npc", "target": "player"}] * 6
-    assert validate_commands(commands, WORLD)
-
-
-def test_spawn_cap():
-    commands = [{"op": "spawn", "anchor": "window"} for _ in range(6)]
     assert validate_commands(commands, WORLD)
 
 
