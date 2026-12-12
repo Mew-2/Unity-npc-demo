@@ -16,6 +16,11 @@
   - 跨房间锚点还没铺；`Pivot` 片段自带位移，`autoPivot=false`
   - `say / commands / 表情 / 摸头` 尚未进 `game.jsonl`
   - 停止 Play 后先等完全回到 Edit 再关闭 Unity；立即退出可能在 FastSpringBone/脚本域清理时卡在 `CleanupEngine`
+  - **已知问题（2026-12-13，决定不修）**：
+    - LLM 首次输出非法 JSON 时，重试提示可能被写进 `say`（如“没解析出来”）；重启服务端清历史可规避。
+    - `WorldSnapshot` 未同步灯 / 窗帘 / 时间，模型可能编造“灯就这么留着”。
+    - 拒绝类请求可能附带 `move / look_at`。
+    - 当前 Release `v1.0-demo` 保留这些台词，不重录。
 
 ## 1. 必须拷到另一台电脑（不在 GitHub）
 
