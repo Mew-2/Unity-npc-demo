@@ -1,7 +1,7 @@
 # 交接：实时可用
 
-> 最后更新：2026-12-12 ｜ 对应 commit：以 `git log -1` 为准
-> 下次先做：正式录屏（五镜头 + 30 秒策划视角）；功能、回归与 live 验收已闭环
+> 最后更新：2026-12-13 ｜ 对应 commit：以 `git log -1` 为准
+> 下次先做：v1 已收工；后续只做可选增强（对话站位 / NavMeshObstacle / 跨房间锚点）
 
 ## 0. 当前状态
 
@@ -154,24 +154,29 @@ $env:OFFLINE="1"
 **2026-12-12 退役灯灵/spawn 叙事（鲸若，自机）**：
 
 - 当前场景是公寓实景灯具，关灯 / 晨幕走 `set light` / `set time`，不再有灯灵实体。文档、prompt、validator、测试与 `CommandExecutor` 同步移除 `spawn`。
-- 30 秒“策划视角”改为 `move + look_at + set` 的语义布点演示，不演实体生成；README/SPEC 的职责 1 口径改为“预置 NPC + 语义布点”。
+- 30 秒“策划视角”不再单独交付；一镜到底开头保留 `move + look_at + set` 的语义布点，不演实体生成；README/SPEC 的职责 1 口径改为“预置 NPC + 语义布点”。
 - 服务端回归 18 passed；本机已同步 `86e4586`、补齐 Sleep 四组 FBX、重建 Animator/场景；DayNight 15 项、Lap 29 项、Sleep 24 项通过。
 - 初始朝向修复：`ApartmentSceneBuilder` 让 NPC 面向玩家坐姿出生点；`DayNightPlayTest` 新增 `npc_faces_player_at_start`，facing=1.00。第一段“讲故事关灯”不再背对。
 - live `/health` 为 `offline:false`、`deepseek-chat`；一轮真实 `/direct` valid=true、约 1.6s，返回 `set light on + move bed + look_at player`，未出现 spawn。
 
-## 5. 下一步
+**2026-12-13 收工（鲸若，自机）**：
 
-1. 录五个核心 AI 镜头，覆盖输入推断、复合乱序、原创故事和边界拒绝
-2. 录 30 秒策划视角（`move + look_at + set`，不演实体生成），保留 `OFFLINE=1` 稳定兜底
-3. 对话站位：用玩家身体 yaw + `Physics.Linecast` 视线校验，距离 1.0m
-4. 玩家加 `NavMeshObstacle`（Carve），避免穿身/推人
-5. 跨房间锚点 + `NavMeshLink`，验证客厅/走廊
+- 演示视频已上传 GitHub Release `v1.0-demo`：`unity-npc-demo-1080p.mp4`（413,688,285 bytes，1728×1080，6:01）；README 已挂直链。
+- 最终采用一镜到底：五个核心 AI 镜头、陪睡、夜/晨两幕在同一条连续画面里；五种关灯说法连续说，不频繁开关灯。
+- 代码与文档已推送；回归：server 18 passed，DayNight 15、Lap 29、Sleep 24 PASS。
+- v1 已知限制（不阻塞收工）：对话站位、NavMeshObstacle、跨房间锚点。
+
+## 5. 下一步（可选，不阻塞 v1）
+
+1. 对话站位：用玩家身体 yaw + `Physics.Linecast` 视线校验，距离 1.0m
+2. 玩家加 `NavMeshObstacle`（Carve），避免穿身/推人
+3. 跨房间锚点 + `NavMeshLink`，验证客厅/走廊
 
 ## 6. 里程碑
 
 - M0、M1：完成
-- M2：VRM / 表情 / 摸头拍背 / 膝枕 / 陪睡 / 夜晨两幕已完成；剩正式录屏
+- M2：VRM / 表情 / 摸头拍背 / 膝枕 / 陪睡 / 夜晨两幕已完成；v1 演示视频已发布（Release `v1.0-demo`）
 
 ---
 
-> 参与者：Mew-2（人）+ 鲸蕙（公司机 DeepSeek）+ 鲸若（自机 DeepSeek）+ 月铃（公司机 Kimi）+ 月谣（自机 Kimi）｜最后核对 2026-12-10
+> 参与者：Mew-2（人）+ 鲸蕙（公司机 DeepSeek）+ 鲸若（自机 DeepSeek）+ 月铃（公司机 Kimi）+ 月谣（自机 Kimi）｜v1 收工 2026-12-13

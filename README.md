@@ -39,7 +39,7 @@
 
 加分1/3/4/6（TA、引擎 C++、后训练、深度体验）没有，不写进 demo。
 
-- 当前状态：可运行 demo 已完成，录屏准备中（[docs/HANDOFF.md](docs/HANDOFF.md)）
+- 当前状态：v1 已完成，演示视频见上方 Release（[docs/HANDOFF.md](docs/HANDOFF.md)）
 - 规格文档：[docs/SPEC.md](docs/SPEC.md)
 
 ## 结构
