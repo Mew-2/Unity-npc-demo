@@ -19,7 +19,6 @@
   - **v1.0 已知问题（2026-12-13；其中世界状态 v1.1 已修）**：
     - LLM 首次输出非法 JSON 时，重试提示可能被写进 `say`（如“没解析出来”）；重启服务端清历史可规避。
     - ~~`WorldSnapshot` 未同步灯 / 窗帘 / 时间，模型可能编造“灯就这么留着”。~~ **v1.1 已修（2026-12-18）**：状态同步 + 动作历史 + 规则。
-    - 拒绝类请求可能附带 `move / look_at`。
     - 当前 Release `v1.0-demo` 保留这些台词，不重录（v1.1 未重录）。
 
 ## 1. 必须拷到另一台电脑（不在 GitHub）
@@ -180,7 +179,7 @@ $env:OFFLINE="1"
 - 改后公司机 live（新 prompt + 新 schema）：当次连贯 2 轮状态机序列 20/20 命令正确、抽查台词一致；3 轮任意状态矩阵出现 2 次 `compound` 缺 `set light off` 与状态/台词矛盾，已定位为测试把状态任意跳变而历史无对应命令（历史现含 commands）造成的协议问题；改用连贯状态流后无残留。
 - 同日复核：`deepseek-chat` 在 `我困了 → 灯留着`（world `light=off`）仍输出「灯就这么亮着」，命令正确（无 `set light on`）但台词与状态矛盾；说明提示词规则只是软约束。同日已从 `server/prompt.py` 移除该规则（“留着／别动／不用关”不再特殊约束，后续规则顺延编号），状态注入、历史 commands 与结构校验保留，台词一致性作为已知限制。
 - 收口（同日）：默认模型切为 `deepseek-flash`（`server/llm.py`、`.tmp/start-live-server.ps1`）；`prompt.py` 仅保留必要约束（由 13 条减为 11 条：删句数上限、故事质量规则及故事型示例，保留结构/动作/状态/拒绝边界），测试同步更新，server pytest **22 passed**。live flash smoke 11/11 HTTP 200、`valid=true`、2.36–3.83s：故事/灯塔/拒绝/晚安 `commands=[]`、讲完再关灯 `set light off`、开灯 `set light on`、我困了 `light off + move bed + look_at` 无 sleep、陪我睡 `set npc sleep`、起来 `set npc stand` 不切时间、天亮了 `set time morning`；`这个故事不好玩`类重讲本轮未实际讲出新故事（单次软质量观察，按“高频再补规则”）。
-- 未重录 `v1.0-demo`；`v1.0` 其余已知问题（非法 JSON 重试入 say、拒绝附带动动作）不在本次范围。
+- 未重录 `v1.0-demo`；`v1.0` 其余已知问题（非法 JSON 重试入 say）不在本次范围。
 
 ## 5. 下一步（可选，不阻塞 v1）
 
