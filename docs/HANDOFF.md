@@ -178,10 +178,10 @@ $env:OFFLINE="1"
 - 改前公司机 live 20 条：未复现 `set light off` 错误；复现 `light=off + 灯留着` 说「灯留着，没关」（trace `7c2cdba4b240`）及历史仅 say 时 `把灯打开` 返回 `commands: []`。
 - 改后公司机 live（新 prompt + 新 schema）：当次连贯 2 轮状态机序列 20/20 命令正确、抽查台词一致；3 轮任意状态矩阵出现 2 次 `compound` 缺 `set light off` 与状态/台词矛盾，已定位为测试把状态任意跳变而历史无对应命令（历史现含 commands）造成的协议问题；改用连贯状态流后无残留。
 - 同日复核：`deepseek-chat` 在 `我困了 → 灯留着`（world `light=off`）仍输出「灯就这么亮着」，命令正确（无 `set light on`）但台词与状态矛盾；说明提示词规则只是软约束。同日已从 `server/prompt.py` 移除该规则（“留着／别动／不用关”不再特殊约束，后续规则顺延编号），状态注入、历史 commands 与结构校验保留，台词一致性作为已知限制。
-- 收口（同日）：默认模型切为 `deepseek-flash`（`server/llm.py`、`.tmp/start-live-server.ps1`）；`prompt.py` 仅保留必要约束（由 13 条减为 11 条：删句数上限、故事质量规则及故事型示例，保留结构/动作/状态/拒绝边界），测试同步更新，server pytest **22 passed**。live flash smoke 11/11 HTTP 200、`valid=true`、2.36–3.83s：故事/灯塔/拒绝/晚安 `commands=[]`、讲完再关灯 `set light off`、开灯 `set light on`、我困了 `light off + move bed + look_at` 无 sleep、陪我睡 `set npc sleep`、起来 `set npc stand` 不切时间、天亮了 `set time morning`；`这个故事不好玩`类重讲本轮未实际讲出新故事（单次软质量观察，按“高频再补规则”）。
+- 收口（同日）：默认模型切为 `deepseek-flash`（`server/llm.py`、`.tmp/start-live-server.ps1`）；`prompt.py` 仅保留必要约束（由 13 条减为 11 条：删句数上限、故事质量规则及故事型示例，保留结构/动作/状态/拒绝边界），测试同步更新，server pytest **22 passed**。live flash smoke 11/11 HTTP 200、`valid=true`、2.36–3.83s：故事/灯塔/拒绝/晚安 `commands=[]`、讲完再关灯 `set light off`、开灯 `set light on`、我困了 `light off + move bed + look_at` 无 sleep、陪我睡 `set npc sleep`、起来 `set npc stand` 不切时间、天亮了 `set time morning`。
 - 纯代码修复：`server/llm.py` 解析失败重试改为原样重发原始 messages，不再追加“输出无法解析”提示（避免被模型复述进 `say`）；新增 `server/tests/test_llm.py` 覆盖重试请求内容与失败路径，server pytest **25 passed**；重启后 live flash 最小验证 2/2 HTTP 200、`valid=true`（`讲个睡前故事` `commands=[]`、`把灯打开` `set light on`）。
 - 未重录 `v1.0-demo`。
-- 收工交接（2026-12-18 17:35）：本日 UI 修复、世界状态同步、默认 `deepseek-flash`、精简 prompt 与解析失败原样重试均已提交推送。周末续做先 `git pull --ff-only`，live 用 `.tmp/start-live-server.ps1`（默认 `deepseek-flash`，需用户隐藏输入 key）；优先观察“这个故事不好玩”重讲完整度、台词—状态一致性、非法 JSON 重试；只在问题高频时再补规则或护栏。当前已知（不阻塞）：故事重讲单次未讲新故事；台词—状态无硬校验；v1.0 未重录。
+- 收工交接（2026-12-18 17:35）：本日 UI 修复、世界状态同步、默认 `deepseek-flash`、精简 prompt 与解析失败原样重试均已提交推送。周末续做先 `git pull --ff-only`，live 用 `.tmp/start-live-server.ps1`（默认 `deepseek-flash`，需用户隐藏输入 key）；提示词原则：人设可以复杂、细致，也可以只给大方向，由人设塑造角色自然反应（“温柔”等底色必须写入，模型默认无偏好、会退回助手人设）；不要用规则逐条规定具体反应，规则只保留结构/动作/状态/拒绝等不写大概率出错的边界，问题高频再补规则或护栏。优先观察台词—状态一致性、非法 JSON 重试；`这个故事不好玩` 后是否当轮立刻重讲不算问题。当前已知（不阻塞）：台词—状态无硬校验；v1.0 未重录。
 
 ## 5. 下一步（可选，不阻塞 v1）
 
