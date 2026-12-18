@@ -14,11 +14,14 @@ public class DialogueUI : MonoBehaviour
     public CommandExecutor executor;
     public NpcAgent npc;
 
+    const float ChatBottomPadding = 14f;
+
     Text _output;
     Text _status;
     InputField _input;
     ScrollRect _scroll;
     Font _font;
+    Coroutine _scrollRoutine;
     bool _busy;
 
     void Start()
@@ -122,10 +125,12 @@ public class DialogueUI : MonoBehaviour
         _output.text = string.IsNullOrEmpty(current) ? line : current + "\n" + line;
         GameLog.Event("ui_append", "line", line, "len", _output.text.Length.ToString());
 
-        // 行高没算够会叠字：显式把内容高度撑到 preferredHeight，再滚到底
+        // 行高没算够会叠字：显式把内容高度撑到 preferredHeight + 底部留白，再滚到底
         if (_output.transform is RectTransform content)
         {
-            content.sizeDelta = new Vector2(content.sizeDelta.x, Mathf.Max(_output.preferredHeight, 40f));
+            content.sizeDelta = new Vector2(
+                content.sizeDelta.x,
+                Mathf.Max(_output.preferredHeight + ChatBottomPadding, 60f));
             LayoutRebuilder.ForceRebuildLayoutImmediate(content);
         }
 
@@ -138,8 +143,44 @@ public class DialogueUI : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         if (_scroll != null)
         {
+            _scroll.StopMovement();
+            _scroll.verticalNormalizedPosition = 0f;
+            if (_scrollRoutine != null)
+            {
+                StopCoroutine(_scrollRoutine);
+            }
+            _scrollRoutine = StartCoroutine(ScrollToBottomNextFrame());
+        }
+        LogChatLayout();
+    }
+
+    IEnumerator ScrollToBottomNextFrame()
+    {
+        yield return null;
+        Canvas.ForceUpdateCanvases();
+        if (_scroll != null)
+        {
+            _scroll.StopMovement();
             _scroll.verticalNormalizedPosition = 0f;
         }
+        LogChatLayout();
+        _scrollRoutine = null;
+    }
+
+    void LogChatLayout()
+    {
+        if (_output == null || _scroll == null || _scroll.viewport == null)
+        {
+            return;
+        }
+
+        var content = _output.transform as RectTransform;
+        GameLog.Event(
+            "chat_layout",
+            "pref", GameLog.F(_output.preferredHeight),
+            "content", GameLog.F(content != null ? content.rect.height : 0f),
+            "viewport", GameLog.F(_scroll.viewport.rect.height),
+            "scroll", GameLog.F(_scroll.verticalNormalizedPosition));
     }
 
     void SetStatus(string text)
@@ -171,7 +212,7 @@ public class DialogueUI : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
 
         var panel = CreateRect("Panel", canvasGo.transform);
-        SetAnchors(panel, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 248), new Vector2(0, 0));
+        SetAnchors(panel, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 260), new Vector2(0, 0));
         panel.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.06f, 0.09f, 0.92f);
 
         _scroll = BuildScrollArea(panel, out _output);
@@ -181,7 +222,7 @@ public class DialogueUI : MonoBehaviour
         SetAnchors(_status.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(1, 1), new Vector2(300, 24), new Vector2(-24, -6));
 
         var inputBg = CreateRect("Input", panel);
-        SetAnchors(inputBg, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(-120, 40), new Vector2(24, 10));
+        SetAnchors(inputBg, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(-164, 40), new Vector2(24, 14));
         inputBg.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, 0.12f);
 
         _input = inputBg.gameObject.AddComponent<InputField>();
@@ -220,7 +261,7 @@ public class DialogueUI : MonoBehaviour
         _input.onSubmit.AddListener(Submit);
 
         var sendBg = CreateRect("Send", panel);
-        SetAnchors(sendBg, new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(104, 40), new Vector2(-24, 10));
+        SetAnchors(sendBg, new Vector2(1, 0), new Vector2(1, 0), new Vector2(1, 0), new Vector2(104, 40), new Vector2(-24, 14));
         var sendImage = sendBg.gameObject.AddComponent<Image>();
         sendImage.color = new Color(0.35f, 0.62f, 0.95f, 0.95f);
 
@@ -239,7 +280,7 @@ public class DialogueUI : MonoBehaviour
         var root = CreateRect("ChatScroll", parent);
         root.anchorMin = Vector2.zero;
         root.anchorMax = Vector2.one;
-        root.offsetMin = new Vector2(24f, 60f);
+        root.offsetMin = new Vector2(24f, 72f);
         root.offsetMax = new Vector2(-24f, -16f);
 
         var background = root.gameObject.AddComponent<Image>();
