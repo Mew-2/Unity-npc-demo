@@ -42,7 +42,7 @@ $env:LLM_MODEL = "deepseek-flash"
 - 指令 op：`move` / `look_at` / `set`（灯灵/spawn 已退役）
 
 `world` 是 Unity 传来的世界快照：锚点 + 实体 + 必填状态 `light`(on/off) / `curtain`(open/closed) / `time`(night/morning)。服务端把状态注入 prompt，合法回合的 assistant 历史保留 `{say, commands}`（上一轮实际执行动作）；会做两层校验：
-JSON 解析失败重问一次；指令不合法则整批丢弃，返回“做不到”的兜底话术；缺失/非法状态返回 422。
+JSON 解析失败时原样重试一次（不追加解析错误提示）；指令不合法则整批丢弃，返回“做不到”的兜底话术；缺失/非法状态返回 422。
 
 ## 测试
 
@@ -51,7 +51,7 @@ cd server
 .venv\Scripts\python -m pytest -q
 ```
 
-当前：**22 passed**。
+当前：**25 passed**。
 
 ## 日志
 

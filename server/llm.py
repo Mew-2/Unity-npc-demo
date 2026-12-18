@@ -50,7 +50,7 @@ def _extract_json(text: str) -> dict[str, Any]:
 
 
 async def call_llm(messages: list[dict[str, str]]) -> dict[str, Any]:
-    """调一次模型；带一次“解析失败后纠正”的重试。"""
+    """调一次模型；解析失败时原样重试一次。"""
     base_url, api_key, model, timeout = llm_config()
     if not api_key:
         raise LLMError("没有配置 LLM_API_KEY")
@@ -78,11 +78,6 @@ async def call_llm(messages: list[dict[str, str]]) -> dict[str, Any]:
                 return _extract_json(content)
             except LLMError as exc:
                 last_error = exc
-                # 把错误回喂给模型，再试一次
-                payload["messages"] = messages + [
-                    {"role": "assistant", "content": "（上次输出无法解析）"},
-                    {"role": "user", "content": f"你上次的输出无法解析：{exc}。请只返回合法 JSON。"},
-                ]
             except httpx.HTTPError as exc:
                 raise LLMError(f"请求模型失败：{exc}") from exc
 
