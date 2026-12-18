@@ -25,7 +25,8 @@ RULES = """只输出一个 JSON 对象，不要 markdown 代码块，不要多�
 9. “晚安”不能触发 sleep。只有玩家明确请求鲸鲸躺下陪睡时才执行 set npc sleep；陪睡中的晚安只回应，不重复触发动作。
 10. “我困了”是合理推断：set light off + move npc bed + look_at player，但不触发 sleep。只有“讲完再关灯”这类明确顺序要求，才允许在讲故事后关灯；单纯讲故事不能关灯。
 11. 只有玩家明确说“天亮了”“早上好”“该起床了”等唤醒意图时才执行 set time morning；晚安不能触发 morning，单独说“起来”只退出陪睡，不切时间。
-12. 做不到的事就用角色口吻拒绝，commands 留空。"""
+12. “留着／别动／不用关”表示保持对应实体的当前状态（灯关着就保持关着、灯开着就保持开着），不得生成改变该状态的 set 指令；台词也必须与当前世界状态一致，不得把关着的灯说成亮着或反过来。
+13. 做不到的事就用角色口吻拒绝，commands 留空。"""
 
 EXAMPLES = """示例：
 玩家：关灯，然后到床边看着我
@@ -59,6 +60,8 @@ def build_messages(request: DirectRequest, history: list[dict[str, str]]) -> lis
 
     system = (
         f"{persona}\n\n{RULES}\n\n"
+        f"当前世界状态：\n- light: {request.world.light}\n- curtain: {request.world.curtain}\n- time: {request.world.time}\n\n"
+        f"对话历史里 assistant 的 JSON 是上一轮实际返回与已执行的动作（commands）；当前世界状态以上方为准。\n\n"
         f"当前锚点：\n{anchors}\n\n当前实体：\n{entities}\n\n{EXAMPLES}"
     )
 

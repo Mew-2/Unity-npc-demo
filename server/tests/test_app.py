@@ -1,10 +1,15 @@
+import json
 import os
 
 os.environ["OFFLINE"] = "1"
 
 from fastapi.testclient import TestClient
 
+import app as app_module
+import llm
+import prompt
 from app import app
+from schema import AnchorInfo, DirectRequest, EntityInfo, WorldSnapshot
 
 client = TestClient(app)
 
@@ -19,6 +24,9 @@ WORLD = {
         {"id": "player", "desc": "你"},
     ],
     "entities": [{"id": "npc", "kind": "npc", "at": "bed"}],
+    "light": "on",
+    "curtain": "closed",
+    "time": "night",
 }
 
 
@@ -73,6 +81,9 @@ def test_invalid_commands_are_dropped():
     world = {
         "anchors": [{"id": "door", "desc": "门口"}],
         "entities": [{"id": "npc", "kind": "npc", "at": "door"}],
+        "light": "on",
+        "curtain": "closed",
+        "time": "night",
     }
     response = client.post(
         "/direct",
@@ -81,3 +92,77 @@ def test_invalid_commands_are_dropped():
     body = response.json()
     assert body["commands"] == []
     assert "做不到" in body["say"]
+
+
+def test_world_state_is_required():
+    world = {"anchors": WORLD["anchors"], "entities": WORLD["entities"]}
+    response = client.post("/direct", json={"player_text": "灯留着", "world": world})
+    assert response.status_code == 422
+
+
+def test_world_state_rejects_invalid_enum():
+    for field, value in (("light", "dim"), ("curtain", "half"), ("time", "noon")):
+        world = {**WORLD, field: value}
+        response = client.post("/direct", json={"player_text": "灯留着", "world": world})
+        assert response.status_code == 422
+
+
+def test_prompt_includes_world_state_and_hold_rule():
+    world = WorldSnapshot(
+        anchors=[AnchorInfo(id="bed"), AnchorInfo(id="player")],
+        entities=[EntityInfo(id="npc", kind="npc", at="bed")],
+        light="off",
+        curtain="open",
+        time="morning",
+    )
+    messages = prompt.build_messages(DirectRequest(player_text="灯留着", world=world), [])
+    system = messages[0]["content"]
+    assert "light: off" in system
+    assert "curtain: open" in system
+    assert "time: morning" in system
+    assert "留着／别动／不用关" in system
+    assert "不得生成改变该状态的 set 指令" in system
+    assert "台词也必须与当前世界状态一致" in system
+
+
+def test_live_history_and_prompt_carry_state_and_commands(monkeypatch):
+    monkeypatch.delenv("OFFLINE", raising=False)
+    monkeypatch.setattr(llm, "is_configured", lambda: True)
+    captured = []
+
+    async def fake_call(messages):
+        captured.append(messages)
+        if len(captured) == 1:
+            return {
+                "say": "好，我关灯了。",
+                "commands": [{"op": "set", "target": "light", "state": "off"}],
+            }
+        return {"say": "好，灯留着。", "commands": []}
+
+    monkeypatch.setattr(llm, "call_llm", fake_call)
+    app_module._history.clear()
+    try:
+        first = client.post(
+            "/direct",
+            json={"player_text": "关灯", "world": {**WORLD, "light": "on"}},
+        )
+        assert first.status_code == 200
+        assert first.json()["commands"] == [
+            {"op": "set", "target": "light", "state": "off"}
+        ]
+        second = client.post(
+            "/direct",
+            json={"player_text": "灯留着", "world": {**WORLD, "light": "off"}},
+        )
+        assert second.status_code == 200
+        assert len(captured) == 2
+        assert "light: on" in captured[0][0]["content"]
+        assert "留着／别动／不用关" in captured[0][0]["content"]
+        assert "light: off" in captured[1][0]["content"]
+        assistant_history = [m for m in captured[1] if m["role"] == "assistant"]
+        assert assistant_history
+        stored = json.loads(assistant_history[-1]["content"])
+        assert stored["say"] == "好，我关灯了。"
+        assert stored["commands"] == [{"op": "set", "target": "light", "state": "off"}]
+    finally:
+        app_module._history.clear()

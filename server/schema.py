@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -17,6 +17,9 @@ class EntityInfo(BaseModel):
 class WorldSnapshot(BaseModel):
     anchors: list[AnchorInfo] = Field(default_factory=list)
     entities: list[EntityInfo] = Field(default_factory=list)
+    light: Literal["on", "off"]
+    curtain: Literal["open", "closed"]
+    time: Literal["night", "morning"]
 
 
 class DirectRequest(BaseModel):

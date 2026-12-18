@@ -113,6 +113,12 @@ async def direct(request: DirectRequest) -> DirectResponse:
         raw_response=raw_response,
         valid=not errors,
         errors=errors,
+        world_state={
+            "light": request.world.light,
+            "curtain": request.world.curtain,
+            "time": request.world.time,
+        },
+        history_rounds=len(_history) // 2,
         latency_ms=elapsed_ms,
     )
 
@@ -122,7 +128,10 @@ async def direct(request: DirectRequest) -> DirectResponse:
 
     # 只有合法回合才进上下文，避免坏样本污染后续
     _history.append({"role": "user", "content": request.player_text})
-    _history.append({"role": "assistant", "content": say})
+    _history.append({
+        "role": "assistant",
+        "content": json.dumps({"say": say, "commands": commands}, ensure_ascii=False),
+    })
 
     return DirectResponse(say=say, commands=commands)
 

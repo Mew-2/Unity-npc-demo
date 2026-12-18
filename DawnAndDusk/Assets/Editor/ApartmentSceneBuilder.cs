@@ -504,6 +504,8 @@ public static class ApartmentSceneBuilder
         executor.dayNight = dayNight;
 
         executor.state = state;
+        client.state = state;
+        client.dayNight = dayNight;
 
         EditorSceneManager.SaveScene(scene, OutputScene);
 

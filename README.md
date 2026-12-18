@@ -39,7 +39,7 @@
 
 加分1/3/4/6（TA、引擎 C++、后训练、深度体验）没有，不写进 demo。
 
-- 当前状态：v1 已完成，演示视频见上方 Release（[docs/HANDOFF.md](docs/HANDOFF.md)）
+- 当前状态：v1 已完成，演示视频见上方 Release；v1.1 补齐 NPC 世界状态同步（灯 / 窗帘 / 时间）与动作历史，建立指令及台词一致性回归，修复“保持开灯”被错误执行为关灯及灯关着却编造亮着的问题（[docs/HANDOFF.md](docs/HANDOFF.md)）
 - 规格文档：[docs/SPEC.md](docs/SPEC.md)
 
 ## 结构

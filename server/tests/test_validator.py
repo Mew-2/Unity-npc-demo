@@ -4,6 +4,9 @@ from validator import validate_commands
 WORLD = WorldSnapshot(
     anchors=[AnchorInfo(id=i) for i in ["door", "bed", "window", "screen", "desk", "lamp", "player"]],
     entities=[EntityInfo(id="npc", kind="npc", at="bed")],
+    light="on",
+    curtain="closed",
+    time="night",
 )
 
 
@@ -21,6 +24,9 @@ def test_player_is_valid_move_destination():
     world_without_player = WorldSnapshot(
         anchors=[AnchorInfo(id=i) for i in ["door", "bed", "window"]],
         entities=[EntityInfo(id="npc", kind="npc", at="bed")],
+        light="on",
+        curtain="closed",
+        time="night",
     )
     assert validate_commands([{"op": "move", "entity": "npc", "anchor": "player"}], world_without_player) == []
 

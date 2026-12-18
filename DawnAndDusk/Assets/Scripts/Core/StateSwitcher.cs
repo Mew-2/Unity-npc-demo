@@ -193,6 +193,44 @@ public class StateSwitcher : MonoBehaviour
         return panel.transform;
     }
 
+    public bool IsLightOn
+    {
+        get
+        {
+            if (roomLights != null)
+            {
+                for (var i = 0; i < roomLights.Length; i++)
+                {
+                    var light = roomLights[i];
+                    if (light != null && light.enabled && light.intensity > 0.0001f)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return _chandelierLight != null && _chandelierLight.enabled && _chandelierLight.intensity > 0.0001f;
+        }
+    }
+
+    public bool IsCurtainOpen
+    {
+        get
+        {
+            if (curtain != null)
+            {
+                return curtain.localPosition.x - _curtainBase.x > 0.21f;
+            }
+
+            if (_curtainLeft != null)
+            {
+                return Mathf.Abs(_curtainLeft.localPosition.x - _curtainClosedLeft.x) > 0.13f;
+            }
+
+            return false;
+        }
+    }
+
     public void Apply(string target, string state)
     {
         switch (target)

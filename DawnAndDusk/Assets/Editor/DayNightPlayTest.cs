@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -59,6 +60,7 @@ public static class DayNightPlayTest
         var state = UnityEngine.Object.FindObjectOfType<StateSwitcher>();
         var npc = UnityEngine.Object.FindObjectOfType<NpcAgent>();
         var driver = npc != null ? npc.GetComponentInChildren<NpcAnimationDriver>() : null;
+        var client = UnityEngine.Object.FindObjectOfType<DirectorClient>();
 
         void Check(bool condition, string name, string detail = "")
         {
@@ -70,12 +72,18 @@ public static class DayNightPlayTest
             GameLog.Event("day_night_test", "check", name, "pass", condition ? "1" : "0", "detail", detail);
         }
 
-        Check(dayNight != null && sleep != null && state != null && npc != null && driver != null, "refs");
-        if (dayNight == null || sleep == null || state == null || npc == null || driver == null)
+        Check(dayNight != null && sleep != null && state != null && npc != null && driver != null && client != null, "refs");
+        if (dayNight == null || sleep == null || state == null || npc == null || driver == null || client == null)
         {
             Finish(1);
             yield break;
         }
+
+        var buildWorld = typeof(DirectorClient).GetMethod("BuildWorld", BindingFlags.Instance | BindingFlags.NonPublic);
+        DirectorClient.WorldDto WorldSnapshot() => buildWorld != null
+            ? buildWorld.Invoke(client, new object[] { "bed" }) as DirectorClient.WorldDto
+            : null;
+        Check(client.state == state && client.dayNight == dayNight, "director_state_wired");
 
         var player = UnityEngine.Object.FindObjectOfType<PlayerController>();
         var toPlayer = player != null ? player.transform.position - npc.transform.position : Vector3.zero;
@@ -84,6 +92,9 @@ public static class DayNightPlayTest
         Check(player != null && facing > 0.6f, "npc_faces_player_at_start", facing.ToString("F2"));
 
         Check(!dayNight.IsMorning && !dayNight.IsTransitioning, "starts_at_night");
+        var worldNight = WorldSnapshot();
+        Check(worldNight != null && worldNight.light == "on" && worldNight.curtain == "closed" && worldNight.time == "night",
+            "world_state_night", worldNight != null ? $"{worldNight.light}/{worldNight.curtain}/{worldNight.time}" : "missing");
         Check(state.roomLights != null && state.roomLights.Length == 1
             && state.roomLights[0] != null && state.roomLights[0].gameObject.name == "BedroomLampLight",
             "bedroom_lamp_reference");
@@ -126,6 +137,9 @@ public static class DayNightPlayTest
         Check(state.curtain == null || Vector3.Distance(state.curtain.localPosition, curtainStart) > 0.1f, "morning_opens_curtain");
         Check(dayNight.sun != null && Mathf.Abs(dayNight.sun.intensity - dayNight.morningSunIntensity) < 0.02f,
             "morning_sun", dayNight.sun != null ? dayNight.sun.intensity.ToString("F2") : "missing");
+        var worldMorning = WorldSnapshot();
+        Check(worldMorning != null && worldMorning.light == "off" && worldMorning.curtain == "open" && worldMorning.time == "morning",
+            "world_state_morning", worldMorning != null ? $"{worldMorning.light}/{worldMorning.curtain}/{worldMorning.time}" : "missing");
         Capture("03-morning.png");
 
         yield return Execute(executor, new[]
@@ -142,6 +156,9 @@ public static class DayNightPlayTest
         Check(!dayNight.IsMorning && !dayNight.IsTransitioning, "night_restored");
         Check(dayNight.sun != null && Mathf.Abs(dayNight.sun.intensity - dayNight.nightSunIntensity) < 0.02f,
             "night_sun", dayNight.sun != null ? dayNight.sun.intensity.ToString("F2") : "missing");
+        var worldNightRestored = WorldSnapshot();
+        Check(worldNightRestored != null && worldNightRestored.light == "on" && worldNightRestored.curtain == "closed" && worldNightRestored.time == "night",
+            "world_state_night_restored", worldNightRestored != null ? $"{worldNightRestored.light}/{worldNightRestored.curtain}/{worldNightRestored.time}" : "missing");
         Capture("04-night-restored.png");
         Finish(failures == 0 ? 0 : 1);
     }

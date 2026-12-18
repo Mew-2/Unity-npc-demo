@@ -16,6 +16,10 @@ public class DirectorClient : MonoBehaviour
 
     [Header("依赖")]
     public AnchorGraph graph;
+    [Tooltip("世界状态：灯 / 窗帘；缺失时找场景里的 StateSwitcher")]
+    public StateSwitcher state;
+    [Tooltip("世界状态：时间；缺失时找场景里的 DayNightController")]
+    public DayNightController dayNight;
 
     [Header("角色")]
     public string characterId = "whale";
@@ -40,6 +44,9 @@ public class DirectorClient : MonoBehaviour
     {
         public AnchorDto[] anchors;
         public EntityDto[] entities;
+        public string light;
+        public string curtain;
+        public string time;
     }
 
     [Serializable]
@@ -74,6 +81,14 @@ public class DirectorClient : MonoBehaviour
         {
             graph = FindObjectOfType<AnchorGraph>();
         }
+        if (state == null)
+        {
+            state = FindObjectOfType<StateSwitcher>();
+        }
+        if (dayNight == null)
+        {
+            dayNight = FindObjectOfType<DayNightController>();
+        }
     }
 
     public IEnumerator Direct(
@@ -97,13 +112,24 @@ public class DirectorClient : MonoBehaviour
         };
         var json = JsonUtility.ToJson(requestDto);
         var url = baseUrl.TrimEnd('/') + "/direct";
-        GameLog.Event("direct_req", "text", playerText, "char", characterId, "anchor", npcAnchor, "url", url);
+        var traceId = Guid.NewGuid().ToString("N").Substring(0, 12);
+        GameLog.Event(
+            "direct_req",
+            "trace", traceId,
+            "text", playerText,
+            "char", characterId,
+            "anchor", npcAnchor,
+            "url", url,
+            "light", world.light,
+            "curtain", world.curtain,
+            "time", world.time);
 
         using (var request = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST))
         {
             request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json; charset=utf-8");
+            request.SetRequestHeader("X-Trace-Id", traceId);
             request.timeout = Mathf.CeilToInt(timeoutSeconds);
 
             yield return request.SendWebRequest();
@@ -150,6 +176,24 @@ public class DirectorClient : MonoBehaviour
 
     WorldDto BuildWorld(string npcAnchor)
     {
+        if (state == null)
+        {
+            state = FindObjectOfType<StateSwitcher>();
+        }
+        if (dayNight == null)
+        {
+            dayNight = FindObjectOfType<DayNightController>();
+        }
+
+        if (state == null || dayNight == null)
+        {
+            Debug.LogWarning("[DirectorClient] 世界状态控制器缺失，将发送默认状态");
+        }
+
+        var lightState = state != null ? (state.IsLightOn ? "on" : "off") : "off";
+        var curtainState = state != null ? (state.IsCurtainOpen ? "open" : "closed") : "closed";
+        var timeState = dayNight != null ? (dayNight.IsMorning ? "morning" : "night") : "night";
+
         var anchors = new AnchorDto[graph.anchors.Count];
         for (var i = 0; i < graph.anchors.Count; i++)
         {
@@ -167,7 +211,10 @@ public class DirectorClient : MonoBehaviour
             entities = new[]
             {
                 new EntityDto { id = "npc", kind = "npc", at = npcAnchor }
-            }
+            },
+            light = lightState,
+            curtain = curtainState,
+            time = timeState
         };
     }
 }

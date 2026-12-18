@@ -1,6 +1,6 @@
 # 交接：实时可用
 
-> 最后更新：2026-12-13 ｜ 对应 commit：以 `git log -1` 为准
+> 最后更新：2026-12-18 ｜ 对应 commit：以 `git log -1` 为准
 > 下次先做：v1 已收工；后续只做可选增强（对话站位 / NavMeshObstacle / 跨房间锚点）
 
 ## 0. 当前状态
@@ -8,7 +8,7 @@
 - **场景**：`Assets/_LocalTest/ArchViz/3D SCENE/ApartmentDemo.unity`（本地资产，不入库）
 - **导航**：NavMesh 已烘焙到客厅，`NpcAgent` 优先用 `NavMesh.CalculatePath`，位移仍走 root motion
 - **动画**：root motion，`WalkStart → Walk → WalkStop`，拐点 `Pivot`；Idle 循环
-- **服务端**：FastAPI + `/direct` + 校验 + 离线回放 + structlog；`pytest 18 passed`
+- **服务端**：FastAPI + `/direct` + 校验 + 离线回放 + structlog；`pytest 22 passed`
 - **玩家**：175cm；初始躺姿眼高 0.35 / 站 1.63；出生在床头中间（Base max.x-0.35）；鲸鲸 1.69m
 - **对话站位**：一次到位 1.0m，不跟随；用相机 yaw 取前方点，实测俯仰无影响
 - **已知限制**：
@@ -16,11 +16,11 @@
   - 跨房间锚点还没铺；`Pivot` 片段自带位移，`autoPivot=false`
   - `say / commands / 表情 / 摸头` 尚未进 `game.jsonl`
   - 停止 Play 后先等完全回到 Edit 再关闭 Unity；立即退出可能在 FastSpringBone/脚本域清理时卡在 `CleanupEngine`
-  - **已知问题（2026-12-13，决定不修）**：
+  - **v1.0 已知问题（2026-12-13；其中世界状态 v1.1 已修）**：
     - LLM 首次输出非法 JSON 时，重试提示可能被写进 `say`（如“没解析出来”）；重启服务端清历史可规避。
-    - `WorldSnapshot` 未同步灯 / 窗帘 / 时间，模型可能编造“灯就这么留着”。
+    - ~~`WorldSnapshot` 未同步灯 / 窗帘 / 时间，模型可能编造“灯就这么留着”。~~ **v1.1 已修（2026-12-18）**：状态同步 + 动作历史 + 规则。
     - 拒绝类请求可能附带 `move / look_at`。
-    - 当前 Release `v1.0-demo` 保留这些台词，不重录。
+    - 当前 Release `v1.0-demo` 保留这些台词，不重录（v1.1 未重录）。
 
 ## 1. 必须拷到另一台电脑（不在 GitHub）
 
@@ -171,6 +171,15 @@ $env:OFFLINE="1"
 - 代码与文档已推送；回归：server 18 passed，DayNight 15、Lap 29、Sleep 24 PASS。
 - v1 已知限制（不阻塞收工）：对话站位、NavMeshObstacle、跨房间锚点。
 
+**2026-12-18 v1.1 世界状态同步与台词一致性（鲸蕙，公司机）**：
+
+- `WorldSnapshot` / `WorldDto` 增必填 `light` / `curtain` / `time`；Unity 从 `StateSwitcher` 实际灯/窗帘与 `DayNightController.IsMorning` 实读，`ApartmentSceneBuilder` 显式接线；无状态请求 422；`turns.jsonl` 记 `world_state` / `history_rounds`，`game.jsonl` 的 `direct_req` 带状态与请求级 `X-Trace-Id`。
+- `server/app.py` 合法回合的 assistant 历史改存 `{"say": ..., "commands": ...}`；`prompt.py` 注入当前世界状态并补一条“留着／别动／不用关”约束（含台词须与当前世界状态一致）；不加运行时台词护栏。
+- 回归：server **22 passed**；DayNight **19/19**（新增 `director_state_wired`、`world_state_night`、`world_state_morning`、`world_state_night_restored`）、Sleep 24/24、Lap 31/31 PASS。
+- 改前公司机 live 20 条：未复现 `set light off` 错误；复现 `light=off + 灯留着` 说「灯留着，没关」（trace `7c2cdba4b240`）及历史仅 say 时 `把灯打开` 返回 `commands: []`。
+- 改后公司机 live（新 prompt + 新 schema）：连贯 2 轮状态机序列 **20/20 命令正确、台词—状态一致**（`灯关着+灯留着` 说「灯就关着了」，`灯开着+灯留着` 说「灯就亮着」）；3 轮任意状态矩阵出现 2 次 `compound` 缺 `set light off` 与状态/台词矛盾，已定位为测试把状态任意跳变而历史无对应命令（历史现含 commands）造成的协议问题；改用连贯状态流后无残留。
+- 未重录 `v1.0-demo`；`v1.0` 其余已知问题（非法 JSON 重试入 say、拒绝附带动动作）不在本次范围。
+
 ## 5. 下一步（可选，不阻塞 v1）
 
 1. 对话站位：用玩家身体 yaw + `Physics.Linecast` 视线校验，距离 1.0m
@@ -184,4 +193,4 @@ $env:OFFLINE="1"
 
 ---
 
-> 参与者：Mew-2（人）+ 鲸蕙（公司机 DeepSeek）+ 鲸若（自机 DeepSeek）+ 月铃（公司机 Kimi）+ 月谣（自机 Kimi）｜v1 收工 2026-12-13
+> 参与者：Mew-2（人）+ 鲸蕙（公司机 DeepSeek）+ 鲸若（自机 DeepSeek）+ 月铃（公司机 Kimi）+ 月谣（自机 Kimi）｜v1 收工 2026-12-13；v1.1 修复 2026-12-18
