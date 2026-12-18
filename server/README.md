@@ -32,7 +32,7 @@ $env:OFFLINE = "1"
 ```powershell
 $env:LLM_API_KEY = "sk-..."
 $env:LLM_BASE_URL = "https://api.deepseek.com/v1"   # 可换 OpenAI / 通义兼容地址
-$env:LLM_MODEL = "deepseek-chat"
+$env:LLM_MODEL = "deepseek-flash"
 ```
 
 ## 接口

@@ -174,10 +174,12 @@ $env:OFFLINE="1"
 **2026-12-18 v1.1 世界状态同步与台词一致性（鲸蕙，公司机）**：
 
 - `WorldSnapshot` / `WorldDto` 增必填 `light` / `curtain` / `time`；Unity 从 `StateSwitcher` 实际灯/窗帘与 `DayNightController.IsMorning` 实读，`ApartmentSceneBuilder` 显式接线；无状态请求 422；`turns.jsonl` 记 `world_state` / `history_rounds`，`game.jsonl` 的 `direct_req` 带状态与请求级 `X-Trace-Id`。
-- `server/app.py` 合法回合的 assistant 历史改存 `{"say": ..., "commands": ...}`；`prompt.py` 注入当前世界状态并补一条“留着／别动／不用关”约束（含台词须与当前世界状态一致）；不加运行时台词护栏。
+- `server/app.py` 合法回合的 assistant 历史改存 `{"say": ..., "commands": ...}`；`prompt.py` 注入当前世界状态；不加运行时台词护栏。
 - 回归：server **22 passed**；DayNight **19/19**（新增 `director_state_wired`、`world_state_night`、`world_state_morning`、`world_state_night_restored`）、Sleep 24/24、Lap 31/31 PASS。
 - 改前公司机 live 20 条：未复现 `set light off` 错误；复现 `light=off + 灯留着` 说「灯留着，没关」（trace `7c2cdba4b240`）及历史仅 say 时 `把灯打开` 返回 `commands: []`。
-- 改后公司机 live（新 prompt + 新 schema）：连贯 2 轮状态机序列 **20/20 命令正确、台词—状态一致**（`灯关着+灯留着` 说「灯就关着了」，`灯开着+灯留着` 说「灯就亮着」）；3 轮任意状态矩阵出现 2 次 `compound` 缺 `set light off` 与状态/台词矛盾，已定位为测试把状态任意跳变而历史无对应命令（历史现含 commands）造成的协议问题；改用连贯状态流后无残留。
+- 改后公司机 live（新 prompt + 新 schema）：当次连贯 2 轮状态机序列 20/20 命令正确、抽查台词一致；3 轮任意状态矩阵出现 2 次 `compound` 缺 `set light off` 与状态/台词矛盾，已定位为测试把状态任意跳变而历史无对应命令（历史现含 commands）造成的协议问题；改用连贯状态流后无残留。
+- 同日复核：`deepseek-chat` 在 `我困了 → 灯留着`（world `light=off`）仍输出「灯就这么亮着」，命令正确（无 `set light on`）但台词与状态矛盾；说明提示词规则只是软约束。同日已从 `server/prompt.py` 移除该规则（“留着／别动／不用关”不再特殊约束，后续规则顺延编号），状态注入、历史 commands 与结构校验保留，台词一致性作为已知限制。
+- 收口（同日）：默认模型切为 `deepseek-flash`（`server/llm.py`、`.tmp/start-live-server.ps1`）；`prompt.py` 仅保留必要约束（由 13 条减为 11 条：删句数上限、故事质量规则及故事型示例，保留结构/动作/状态/拒绝边界），测试同步更新，server pytest **22 passed**。live flash smoke 11/11 HTTP 200、`valid=true`、2.36–3.83s：故事/灯塔/拒绝/晚安 `commands=[]`、讲完再关灯 `set light off`、开灯 `set light on`、我困了 `light off + move bed + look_at` 无 sleep、陪我睡 `set npc sleep`、起来 `set npc stand` 不切时间、天亮了 `set time morning`；`这个故事不好玩`类重讲本轮未实际讲出新故事（单次软质量观察，按“高频再补规则”）。
 - 未重录 `v1.0-demo`；`v1.0` 其余已知问题（非法 JSON 重试入 say、拒绝附带动动作）不在本次范围。
 
 ## 5. 下一步（可选，不阻塞 v1）

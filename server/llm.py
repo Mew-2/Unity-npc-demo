@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 
 DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
-DEFAULT_MODEL = "deepseek-chat"
+DEFAULT_MODEL = "deepseek-flash"
 
 
 class LLMError(RuntimeError):

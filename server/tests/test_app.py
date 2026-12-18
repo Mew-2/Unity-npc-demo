@@ -107,7 +107,7 @@ def test_world_state_rejects_invalid_enum():
         assert response.status_code == 422
 
 
-def test_prompt_includes_world_state_and_hold_rule():
+def test_prompt_includes_world_state_without_hold_rule():
     world = WorldSnapshot(
         anchors=[AnchorInfo(id="bed"), AnchorInfo(id="player")],
         entities=[EntityInfo(id="npc", kind="npc", at="bed")],
@@ -120,9 +120,9 @@ def test_prompt_includes_world_state_and_hold_rule():
     assert "light: off" in system
     assert "curtain: open" in system
     assert "time: morning" in system
-    assert "留着／别动／不用关" in system
-    assert "不得生成改变该状态的 set 指令" in system
-    assert "台词也必须与当前世界状态一致" in system
+    assert "留着／别动／不用关" not in system
+    assert "不得生成改变该状态的 set 指令" not in system
+    assert "台词也必须与当前世界状态一致" not in system
 
 
 def test_live_history_and_prompt_carry_state_and_commands(monkeypatch):
@@ -157,7 +157,7 @@ def test_live_history_and_prompt_carry_state_and_commands(monkeypatch):
         assert second.status_code == 200
         assert len(captured) == 2
         assert "light: on" in captured[0][0]["content"]
-        assert "留着／别动／不用关" in captured[0][0]["content"]
+        assert "留着／别动／不用关" not in captured[0][0]["content"]
         assert "light: off" in captured[1][0]["content"]
         assistant_history = [m for m in captured[1] if m["role"] == "assistant"]
         assert assistant_history
