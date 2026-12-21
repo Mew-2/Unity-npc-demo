@@ -1,11 +1,11 @@
 import asyncio
 import copy
 import json
+from typing import ClassVar
 
 import pytest
 
 import llm
-
 
 MESSAGES = [
     {"role": "system", "content": "你是鲸鲸。"},
@@ -25,8 +25,8 @@ class _FakeResponse:
 
 
 class _FakeAsyncClient:
-    calls = []
-    responses = []
+    calls: ClassVar[list[dict[str, object]]] = []
+    responses: ClassVar[list[str]] = []
 
     def __init__(self, *args, **kwargs):
         pass
@@ -97,4 +97,11 @@ def test_first_valid_output_does_not_retry(fake_client):
 
     assert result == {"say": "晚安。", "commands": []}
     assert len(fake_client.calls) == 1
-    assert fake_client.calls[0]["json"]["messages"] == MESSAGES
+    request = fake_client.calls[0]
+    assert request["url"] == "https://api.deepseek.com/v1/chat/completions"
+    assert request["headers"]["Authorization"] == "Bearer test-key"
+    payload = request["json"]
+    assert payload["model"] == "deepseek-flash"
+    assert payload["temperature"] == 0.7
+    assert payload["response_format"] == {"type": "json_object"}
+    assert payload["messages"] == MESSAGES

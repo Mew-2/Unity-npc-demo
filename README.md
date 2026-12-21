@@ -10,7 +10,7 @@
 2. **LLM 能安全地驱动真实管线**：结构化输出 + 结构校验 + 失败重试，不是把模型输出直接丢给场景。
 3. **内容生产入口的演示**：语义布点（JD 原话）——同一套 `move` / `look_at` / `set`，换个讲法就是"策划一句话布点"；公寓灯具是场景内固定资产，用 `set light` 切换，不做实体生成。
 
-差异点：**不是对话树**——输入无界，动作用结构化指令驱动场景；录屏会演 5 个"查表做不到"的镜头（见 [SPEC §7](docs/SPEC.md)）。
+差异点：**不是对话树**——输入无界，动作用结构化指令驱动场景；录屏会演 5 个"查表做不到"的镜头。
 
 ## 演示视频
 
@@ -40,7 +40,7 @@
 加分1/3/4/6（TA、引擎 C++、后训练、深度体验）没有，不写进 demo。
 
 - 当前状态：v1 已完成，演示视频见上方 Release；v1.1 补齐 NPC 世界状态同步（灯 / 窗帘 / 时间）与动作历史，建立状态与动作回归，修复“保持开灯”被错误执行为关灯的问题；默认模型已切为 `deepseek-flash`，提示词仅保留必要约束（[docs/HANDOFF.md](docs/HANDOFF.md)）
-- 规格文档：[docs/SPEC.md](docs/SPEC.md)
+- 行为契约：[server/schema.py](server/schema.py)、[server/validator.py](server/validator.py)、[server/prompt.py](server/prompt.py)、[server/tests](server/tests/)。
 
 ## 结构
 
@@ -48,6 +48,6 @@
 |---|---|
 | `DawnAndDusk/` | Unity 2022.3 LTS 工程 |
 | `server/` | FastAPI 编排服务 |
-| `docs/` | 规格与设计 |
+| `docs/` | 交接、资产与归属记录 |
 
-实时状态以 [docs/HANDOFF.md](docs/HANDOFF.md) 为准；经验与决策见 [docs/LESSONS.md](docs/LESSONS.md)。
+运行、检查与交接见 [docs/HANDOFF.md](docs/HANDOFF.md)；开发归属与三问记录见 [docs/OWNERSHIP.md](docs/OWNERSHIP.md)。
