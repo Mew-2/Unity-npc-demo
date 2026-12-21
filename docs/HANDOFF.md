@@ -4,7 +4,7 @@
 - Python 3.12；服务端 venv 在 `server/.venv`（不入库）。仓库根运行：
   `powershell -ExecutionPolicy Bypass -File tools/check.ps1`（Ruff + pytest；dev 依赖见 `server/requirements-dev.txt`）。
 - 离线服务：`cd server`、`$env:OFFLINE="1"`、`.venv\Scripts\python app.py`，`http://127.0.0.1:8000`。
-- 真实模型：默认 `deepseek-flash`；`LLM_API_KEY` 仅由用户在本机会话隐藏输入，不写入仓库、文档或日志。`.tmp/start-live-server.ps1` 为本地忽略脚本。
+- 真实模型：仓库根运行 `powershell -ExecutionPolicy Bypass -File tools/start-live-server.ps1`；运行时隐藏输入 `LLM_API_KEY`，默认 `deepseek-flash`（可选 `-Model` / `-BaseUrl`）。`LLM_API_KEY` 不写入仓库、文档或日志。
 
 ## Unity / 本地资产
 - Unity `2022.3.62f3c1`（不要升级版本）。本地私有 `DawnAndDusk/Assets/_LocalTest/` 不入库（ArchViz 公寓、Kawaii 动画、`Audio/Resources/RainLove.wav`）。
